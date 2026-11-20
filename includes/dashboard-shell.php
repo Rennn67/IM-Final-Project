@@ -1,8 +1,14 @@
 <?php
+require_once __DIR__ . '/auth.php';
+
 function dashboard_shell(string $role, string $active, string $title, string $subtitle, array $links): void {
-    $name = $role === 'Administrator' ? 'Ana Cruz' : ($role === 'Staff' ? 'Ben Santos' : 'Carla Diaz');
-    $initials = $role === 'Administrator' ? 'AC' : ($role === 'Staff' ? 'BS' : 'CD');
+    // Guard =: Only the matching role may view  this protal.
+    $roleKey = $role === 'Admin' ? 'admin' : strtolower($role);
+    $user = require_role($roleKey);
+    $name = $user['name'];
+    $initials = $user['initials'];
     ?>
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -14,15 +20,17 @@ function dashboard_shell(string $role, string $active, string $title, string $su
 </head>
 <body>
 <div class="app-shell">
-    <aside class="sidebar">
+    <aside class="sidebar<?= $role === 'Vendor' ? ' vendor-sidebar' : '' ?>">
         <a class="brand" href="#"><span class="brand-mark">S</span><span>StallHub</span></a>
         <div class="sidebar-label"><?= htmlspecialchars(strtoupper($role)) ?> PORTAL</div>
-        <?php foreach ($links as $link): ?>
-            <a class="nav-link <?= $active === $link[0] ? 'active' : '' ?>" href="<?= htmlspecialchars($link[2]) ?>">
-                <i data-lucide="<?= htmlspecialchars($link[1]) ?>"></i><?= htmlspecialchars($link[0]) ?>
-            </a>
-        <?php endforeach; ?>
-        <div class="sidebar-footer"><a class="nav-link" href="../auth/login.php"><i data-lucide="log-out"></i>Sign out</a></div>
+        <nav class="sidebar-nav" aria-label="<?= htmlspecialchars($role) ?> navigation">
+            <?php foreach ($links as $link): ?>
+                <a class="nav-link <?= $active === $link[0] ? 'active' : '' ?>" href="<?= htmlspecialchars($link[2]) ?>">
+                    <i data-lucide="<?= htmlspecialchars($link[1]) ?>"></i><?= htmlspecialchars($link[0]) ?>
+                </a>
+            <?php endforeach; ?>
+        </nav>
+        <div class="sidebar-footer"><a class="nav-link" href="../index.php"><i data-lucide="log-out"></i>Sign out</a></div>
     </aside>
     <div class="app-main">
         <header class="topbar">

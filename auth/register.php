@@ -1,3 +1,100 @@
+<?php
+require_once __DIR__ . '/../includes/auth.php';
+
+if ($user = current_user()) {
+    header('Location: ' . role_home($user['role']));
+    exit;
+}
+
+$error = '';
+$firstName = '';
+$lastName = '';
+$email = '';
+$phone = '';
+$businessName = '';
+$category = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $value = static fn(string $key): string =>
+        isset($_POST[$key]) && is_string($_POST[$key]) ? trim($_POST[$key]) : '';
+
+    $firstName = $value('first_name');
+    $lastName = $value('last_name');
+    $email = strtolower($value('email'));
+    $phone = $value('phone');
+    $businessName = $value('business_name');
+    $category = $value('category');
+    $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
+    $categories = ['Food & Beverage', 'Retail', 'Clothing', 'Crafts', 'Services'];
+
+    if (!csrf_valid($_POST['csrf'] ?? null)) {
+        $error = 'Your session expired. Please try again.';
+    } elseif (
+        $firstName === '' || strlen($firstName) > 50 ||
+        $lastName === '' || strlen($lastName) > 50 ||
+        !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100 ||
+        $phone === '' || strlen($phone) > 20 ||
+        $businessName === '' || strlen($businessName) > 100 ||
+        !in_array($category, $categories, true)
+    ) {
+        $error = 'Please provide valid information in all fields.';
+    } elseif (strlen($password) < 8 || strlen($password) > 72) {
+        $error = 'Your password must be between 8 and 72 characters.';
+    } elseif (!isset($_POST['terms'])) {
+        $error = 'You must agree to the vendor terms to create an account.';
+    } else {
+        $pdo = null;
+        try {
+            $pdo = db();
+            $pdo->beginTransaction();
+            $stmt = $pdo->prepare(
+                'INSERT INTO users (first_name, last_name, email, password_hash, role)
+                 VALUES (?, ?, ?, ?, ?)'
+            );
+            $stmt->execute([
+                $firstName,
+                $lastName,
+                $email,
+                password_hash($password, PASSWORD_DEFAULT),
+                'vendor',
+            ]);
+            $userId = (int) $pdo->lastInsertId();
+
+            $stmt = $pdo->prepare(
+                'INSERT INTO vendors (user_id, business_name, contact_no, business_category)
+                 VALUES (?, ?, ?, ?)'
+            );
+            $stmt->execute([$userId, $businessName, $phone, $category]);
+            $pdo->commit();
+
+            start_user_session([
+                'user_id' => $userId,
+                'role' => 'vendor',
+                'email' => $email,
+                'first_name' => $firstName,
+                'last_name' => $lastName,
+            ]);
+            header('Location: ' . role_home('vendor'));
+            exit;
+        } catch (PDOException $e) {
+            if ($pdo instanceof PDO && $pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            if ($e->getCode() === '23000' && (int) ($e->errorInfo[1] ?? 0) === 1062) {
+                $error = 'An account with that email already exists. Please sign in instead.';
+            } else {
+                error_log('Registration DB error: ' . $e->getMessage());
+                $error = 'We could not create your account. Please try again later.';
+            }
+        }
+    }
+}
+
+function register_escape(string $value): string
+{
+    return htmlspecialchars($value, ENT_QUOTES, 'UTF-8');
+}
+?>
 <!doctype html>
 <html lang="en">
 <head>
@@ -8,21 +105,24 @@
     <link rel="stylesheet" href="../assets/css/app.css">
 </head>
 <body class="auth-page">
-    <aside class="auth-art"><a class="brand" href="../index.php"><span class="brand-mark">←</a><div class="auth-art-content"><span class="eyebrow">Join the marketplace</span><h1>Grow your business<br>with better spaces.</h1><p>Create a business profile and submit your first stall request in minutes.</p><div class="auth-visual"></div></div></aside>
+    <aside class="auth-art"><a class="brand" href="../index.php"><span class="brand-mark">←</span></a><div class="auth-art-content"><span class="eyebrow">Join the marketplace</span><h1>Grow your business<br>with better spaces.</h1><p>Create a business profile and submit your first stall request in minutes.</p><div class="auth-visual"></div></div></aside>
     <main class="auth-panel">
-        <form class="auth-card" action="../vendor/dashboard.php" style="width:min(620px,100%)">
+        <form class="auth-card" method="post" action="register.php" style="width:min(620px,100%)">
             <h2>Create your account</h2><p>Tell us about yourself and your business.</p>
+            <?php if ($error !== ''): ?><div class="badge badge-danger" role="alert"><?php echo register_escape($error); ?></div><?php endif; ?>
+            <input type="hidden" name="csrf" value="<?php echo register_escape(csrf_token()); ?>">
             <div class="form-grid">
-                <div class="field"><label for="first">First name</label><input id="first" required placeholder="Carla"></div>
-                <div class="field"><label for="last">Last name</label><input id="last" required placeholder="Diaz"></div>
-                <div class="field"><label for="email">Email address</label><input id="email" type="email" required placeholder="carla@example.com"></div>
-                <div class="field"><label for="phone">Contact number</label><input id="phone" type="tel" required placeholder="0917 123 4567"></div>
-                <div class="field full"><label for="business">Business name</label><input id="business" required placeholder="Carla's Kitchen"></div>
-                <div class="field"><label for="category">Business category</label><select id="category" required><option value="">Select category</option><option>Food & Beverage</option><option>Retail</option><option>Clothing</option><option>Crafts</option><option>Services</option></select></div>
-                <div class="field"><label for="password">Password</label><div class="password-wrap"><input id="password" type="password" required><button class="password-toggle" type="button"><i data-lucide="eye"></i></button></div></div>
-                <div class="field full"><label><input type="checkbox" required> I agree to the Terms of Service and vendor policies.</label></div>
+                <div class="field"><label for="first">First name</label><input id="first" name="first_name" value="<?php echo register_escape($firstName); ?>" autocomplete="given-name" required maxlength="50" placeholder="Carla"></div>
+                <div class="field"><label for="last">Last name</label><input id="last" name="last_name" value="<?php echo register_escape($lastName); ?>" autocomplete="family-name" required maxlength="50" placeholder="Diaz"></div>
+                <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" value="<?php echo register_escape($email); ?>" autocomplete="email" required maxlength="100" placeholder="carla@example.com"></div>
+                <div class="field"><label for="phone">Contact number</label><input id="phone" name="phone" type="tel" value="<?php echo register_escape($phone); ?>" autocomplete="tel" required maxlength="20" placeholder="0917 123 4567"></div>
+                <div class="field full"><label for="business">Business name</label><input id="business" name="business_name" value="<?php echo register_escape($businessName); ?>" required maxlength="100" placeholder="Carla's Kitchen"></div>
+                <div class="field"><label for="category">Business category</label><select id="category" name="category" required><option value="">Select category</option><?php foreach (['Food & Beverage', 'Retail', 'Clothing', 'Crafts', 'Services'] as $option): ?><option value="<?php echo register_escape($option); ?>"<?php echo $category === $option ? ' selected' : ''; ?>><?php echo register_escape($option); ?></option><?php endforeach; ?></select></div>
+                <div class="field"><label for="password">Password</label><div class="password-wrap"><input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="72"><button class="password-toggle" type="button" aria-label="Show password"><i data-lucide="eye"></i></button></div></div>
+                <div class="field"><label for="confirm-password">Confirm Password</label><div class="password-wrap"><input id="confirm-password" name="confirm-password" type="confirm-password" autocomplete="new-password" required minlength="8" maxlength="72"><button class="password-toggle" type="button" aria-label="Show password"><i data-lucide="eye"></i></button></div></div>
+                <div class="field full"><label><input type="checkbox" name="terms" value="1" required> I agree to the Terms of Service and vendor policies.</label></div>
             </div>
-            <button class="btn btn-primary auth-submit">Create vendor account <i data-lucide="arrow-right"></i></button>
+            <button class="btn btn-primary auth-submit" type="submit">Create vendor account <i data-lucide="arrow-right"></i></button>
             <p class="auth-switch">Already have an account? <a href="login.php">Sign in</a></p>
         </form>
     </main>

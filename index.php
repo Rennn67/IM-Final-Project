@@ -1,3 +1,7 @@
+<?php
+require_once __DIR__ . '/config/db.php';
+?>
+
 <!doctype html>
 <html lang="en">
 <head>
@@ -11,6 +15,7 @@
 </head>
 <body class="public-page">
     <header class="public-header">
+        <h3> UPDATED VERSION</h3>
         <a class="brand" href="index.php"><span class="brand-mark">S</span><span>StallHub</span></a>
         <nav class="public-nav" aria-label="Primary navigation">
             <a class="active" href="#home">Home</a>

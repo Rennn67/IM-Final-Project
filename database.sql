@@ -185,10 +185,10 @@ JOIN stall_types t ON t.type_id = s.type_id;
 -- SAMPLE DATA
 -- =====================================================
 INSERT INTO users (first_name, middle_name, last_name, email, password_hash, role) VALUES
-('Ana',   'Reyes', 'Cruz',   'admin@example.com',   '$2y$10$REPLACE_WITH_REAL_HASH', 'admin'),
-('Ben',   NULL,    'Santos', 'staff@example.com',   '$2y$10$REPLACE_WITH_REAL_HASH', 'staff'),
-('Carla', 'Lim',   'Diaz',   'carla@example.com',   '$2y$10$REPLACE_WITH_REAL_HASH', 'vendor'),
-('Dante', NULL,    'Ramos',  'dante@example.com',   '$2y$10$REPLACE_WITH_REAL_HASH', 'vendor');
+('Ana',   'Reyes', 'Cruz',   'admin@example.com',  '$2y$10$chvWCUmLdKq40TjNJIeLPerjRzszfc8FqUaRX2j/atHXwiqUj829i', 'admin'),
+('Ben',   NULL,    'Santos', 'staff@example.com',  '$2y$10$chvWCUmLdKq40TjNJIeLPerjRzszfc8FqUaRX2j/atHXwiqUj829i', 'staff'),
+('Carla', 'Lim',   'Diaz',   'carla@example.com',  '$2y$10$chvWCUmLdKq40TjNJIeLPerjRzszfc8FqUaRX2j/atHXwiqUj829i', 'vendor'),
+('Dante', NULL,    'Ramos',  'dante@example.com',  '$2y$10$chvWCUmLdKq40TjNJIeLPerjRzszfc8FqUaRX2j/atHXwiqUj829i', 'vendor');
 
 INSERT INTO vendors (user_id, business_name, contact_no, business_category, status) VALUES
 (3, 'Carla''s Kitchen',  '09171234567', 'Food',    'approved'),

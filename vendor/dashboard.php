@@ -122,7 +122,17 @@ function dashboard_content(): void { ?>
         </div>
     </section>
 <?php }
-$GLOBALS['page_action'] = ['Find a stall', 'available-stalls.php'];
+$GLOBALS['page_action'] = 
+['Find a stall', 'available-stalls.php'];
 require_once '../includes/dashboard-shell.php';
-$links = [['Dashboard','layout-dashboard','dashboard.php'],['Browse Stalls','store','available-stalls.php'],['My Bookings','calendar-days','my-bookings.php'],['Calendar','calendar','calendar.php'],['Payments','wallet','payments.php'],['Receipts & Documents','file-text','documents.php'],['Notifications','bell','notifications.php'],['Messages / Support','messages-square','support.php'],['Business Profile','building-2','profile.php'],['Settings','settings','settings.php']];
-dashboard_shell('Vendor','Dashboard','Dashboard','Welcome back, Carla. Here is your stall activity overview.',$links);
+$links = [['Dashboard','layout-dashboard','dashboard.php'],
+    ['Browse Stalls','store','available-stalls.php'],
+    ['My Bookings','calendar-days','my-bookings.php'],
+    ['Calendar','calendar','calendar.php'],
+    ['Payments','wallet','payments.php'],
+    ['Receipts & Documents','file-text','documents.php'],
+    ['Notifications','bell','notifications.php'],
+    ['Messages / Support','messages-square','support.php'],
+    ['Business Profile','building-2','profile.php'],
+    ['Settings','settings','settings.php']];
+dashboard_shell('Vendor','Dashboard','Dashboard','Welcome back, ' . strtok(current_user()['name'] ?? '', ' ') . '. Here is your stall activity overview.',$links);
