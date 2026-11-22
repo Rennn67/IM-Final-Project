@@ -1,4 +1,18 @@
-<?php function dashboard_content(): void { ?><section class="panel" style="max-width:900px;margin:auto"><div class="panel-header"><h3>Request reservation · Step 2 of 6</h3></div><div style="height:5px;background:#edf1f4"><div style="height:5px;width:33%;background:#0f766e"></div></div><div style="padding:24px"><div class="form-grid"><div class="field"><label>Selected stall</label><select><option>B-01 · Sunset Food Pavilion</option></select></div><div class="field"><label>Booking reference</label><input value="Generated after submission" readonly></div><div class="field"><label>Start date</label><input type="date" value="2026-12-05"></div><div class="field"><label>End date</label><input type="date" value="2026-12-07"></div></div><article style="background:#f5f8fa;padding:16px;border-radius:10px;display:flex;justify-content:space-between"><div><strong>Estimated total</strong><br><small>3 rental days × ₱500</small></div><strong style="font-size:24px;color:#102a43">₱1,500.00</strong></article><div style="display:flex;justify-content:flex-end;gap:10px;margin-top:22px"><button class="btn btn-outline">Back</button><button class="btn btn-primary">Continue <i data-lucide="arrow-right"></i></button></div></div></section><?php }
-require_once '../includes/dashboard-shell.php';
-$links=[['Dashboard','layout-dashboard','dashboard.php'],['Browse Stalls','store','available-stalls.php'],['My Bookings','calendar-days','my-bookings.php'],['Calendar','calendar','calendar.php'],['Payments','wallet','payments.php'],['Receipts & Documents','file-text','documents.php'],['Notifications','bell','notifications.php'],['Messages / Support','messages-square','support.php'],['Business Profile','building-2','profile.php'],['Settings','settings','settings.php']];
-dashboard_shell('Vendor','Browse Stalls','Reserve a Stall','Select dates and review availability before submitting your request',$links);
+<?php
+require_once '../includes/stalls.php';
+
+$query = [];
+$stallCode = isset($_GET['stall']) && is_string($_GET['stall']) ? $_GET['stall'] : null;
+if ($stallCode !== null && get_stall($stallCode)) {
+    $query['stall'] = $stallCode;
+}
+
+foreach (['start', 'end'] as $dateKey) {
+    $dateValue = $_GET[$dateKey] ?? null;
+    if (is_string($dateValue) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $dateValue) === 1) {
+        $query[$dateKey] = $dateValue;
+    }
+}
+
+header('Location: available-stalls.php' . ($query === [] ? '' : '?' . http_build_query($query)));
+exit;

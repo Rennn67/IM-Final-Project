@@ -15,6 +15,37 @@ function role_home(string $role): string
     };
 }
 
+function vendor_profile_complete(int $userId): bool
+{
+    if ($userId < 1) {
+        return false;
+    }
+
+    $stmt = db()->prepare(
+        "SELECT 1
+           FROM vendors
+          WHERE user_id = ?
+            AND TRIM(business_name) <> ''
+            AND contact_no IS NOT NULL AND TRIM(contact_no) <> ''
+            AND business_category IS NOT NULL AND TRIM(business_category) <> ''
+          LIMIT 1"
+    );
+    $stmt->execute([$userId]);
+    return $stmt->fetchColumn() !== false;
+}
+
+function authenticated_home(array $user): string
+{
+    $role = (string) ($user['role'] ?? 'vendor');
+    $userId = (int) ($user['user_id'] ?? $user['id'] ?? 0);
+
+    if ($role === 'vendor' && !vendor_profile_complete($userId)) {
+        return '../vendor/profile.php?setup=1';
+    }
+
+    return role_home($role);
+}
+
 function current_user(): ?array { return $_SESSION['user'] ?? null; }
 
 function attempt_login(string $email, string $password): array|string
@@ -64,6 +95,14 @@ function require_role(string $role): array
     $user = current_user();
     if (!$user) { header('Location: ../auth/login.php'); exit; }
     if ($user['role'] !== $role) { header('Location: ' . role_home($user['role'])); exit; }
+    if (
+        $role === 'vendor' &&
+        basename(str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''))) !== 'profile.php' &&
+        !vendor_profile_complete((int) $user['id'])
+    ) {
+        header('Location: ../vendor/profile.php?setup=1');
+        exit;
+    }
     return $user;
 }
 

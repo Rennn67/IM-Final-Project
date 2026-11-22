@@ -15,7 +15,6 @@ require_once __DIR__ . '/config/db.php';
 </head>
 <body class="public-page">
     <header class="public-header">
-        <h3> UPDATED VERSION</h3>
         <a class="brand" href="index.php"><span class="brand-mark">S</span><span>StallHub</span></a>
         <nav class="public-nav" aria-label="Primary navigation">
             <a class="active" href="#home">Home</a>
@@ -65,7 +64,7 @@ require_once __DIR__ . '/config/db.php';
             <div class="stall-grid">
                 <article class="stall-card"><div class="stall-image market-one"><span class="badge badge-success">Available</span></div><div class="stall-card-body"><small>ZONE A · RETAIL HALL</small><h3>Corner Retail Stall A-01</h3><p>Prime corner location with excellent foot traffic.</p><div class="stall-card-foot"><div><strong>₱300</strong><span>/ day</span></div><a href="auth/login.php" class="btn btn-outline">View details</a></div></div></article>
                 <article class="stall-card"><div class="stall-image market-two"><span class="badge badge-success">Available</span></div><div class="stall-card-body"><small>ZONE B · FOOD COURT</small><h3>Sunset Food Pavilion B-01</h3><p>Turn-key food space with water and electricity.</p><div class="stall-card-foot"><div><strong>₱500</strong><span>/ day</span></div><a href="auth/login.php" class="btn btn-outline">View details</a></div></div></article>
-                <article class="stall-card"><div class="stall-image market-three"><span class="badge badge-success">Available</span></div><div class="stall-card-body"><small>ZONE C · EVENTS GALLERY</small><h3>Grand Exhibition Stall C-01</h3><p>Large showcase space for events and exhibitions.</p><div class="stall-card-foot"><div><strong>₱800</strong><span>/ day</span></div><a href="auth/login.php" class="btn btn-outline">View details</a></div></div></article>
+                <article class="stall-card"><div class="stall-image market-three"><span class="badge badge-success">Available</span></div><div class="stall-card-body"><small>ZONE C · CLOTHING STORE</small><h3>Clothing Store Stall C-01</h3><p>Spacious retail stall for clothing and accessories.</p><div class="stall-card-foot"><div><strong>₱800</strong><span>/ day</span></div><a href="auth/login.php" class="btn btn-outline">View details</a></div></div></article>
             </div>
         </section>
 

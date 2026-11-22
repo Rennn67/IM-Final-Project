@@ -358,9 +358,12 @@ select,textarea{font:inherit}
 .auth-card{width:min(460px,100%);background:white;border-radius:18px;padding:38px;box-shadow:var(--shadow)}
 .auth-card h2{font-family:Manrope;font-size:30px;margin-bottom:8px;color:var(--navy)}
 .auth-card>p{color:var(--muted);margin-bottom:26px}
-.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.auth-card .form-grid { gap:18px 20px;}
+.auth-card .form-grid .field {margin-bottom: 0;}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
 .field{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
-.field.full{grid-column:1/-1}.field label{font-size:13px;font-weight:700}
+.field.full{grid-column:1/-1}
+.field label{font-size:13px;font-weight:700}
 
 .field input,.field select,
 .field textarea{
@@ -373,11 +376,29 @@ select,textarea{font:inherit}
     background:white
 }
 .field textarea{padding-top:12px;min-height:90px}
-
+.field select { color: var(--ink);cursor: pointer;}
+.field select:required:invalid {color: #757575;}
+.field select option {color: var(--ink);}
 .field input:focus,.field select:focus,
 .field textarea:focus{
     border-color:var(--teal);
     box-shadow:0 0 0 3px var(--teal-soft)
+}
+.field.full input[type="checkbox"]{
+    width: 13px;
+    height: 13px;
+    min-height: 0;
+    flex: 0 0 13px;
+    padding: 0;
+    margin: 1px 8px 0 0;
+    accent-color: var(--teal);
+}
+.field.full label:has(input[type="checkbox"]) {
+    display: flex;
+    align-items: flex-start;
+    font-weight: 500;
+    line-height: 1.4;
+    font-size: 13px;
 }
 .password-wrap{position:relative}
 .password-wrap input{padding-right:45px}
@@ -419,12 +440,6 @@ select,textarea{font:inherit}
     letter-spacing:.12em;
     margin:14px 0 8px
 }
-.vendor-sidebar .sidebar-nav{
-    flex:1 1 auto;
-    min-height:0;
-    overflow-y:auto;
-    overscroll-behavior:contain
-}
 .nav-link{
     min-height:43px;
     padding:0 12px;
@@ -464,9 +479,13 @@ select,textarea{font:inherit}
     padding:0 12px;
     gap:8px
 }
-.topbar-search svg{width:17px;color:var(--muted)}
-.topbar-search input{border:0;background:none;outline:none;width:100%}
-.topbar-actions{display:flex;align-items:center;gap:10px}
+.topbar-actions{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-left: auto;
+}
+.vendor-topbar .topbar-actions{margin-left:auto}
 .icon-button{
     width:38px;
     height:38px;
@@ -534,6 +553,122 @@ select,textarea{font:inherit}
     border-radius:var(--radius);
     overflow:hidden
 }
+.booking-modal{
+    width:min(620px,calc(100% - 32px));
+    max-height:calc(100% - 32px);
+    padding:0;
+    border:0;
+    border-radius:16px;
+    color:var(--ink);
+    box-shadow:0 24px 70px rgba(16,42,67,.24)
+}
+.booking-modal::backdrop{background:rgba(16,42,67,.58)}
+.booking-modal-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    gap:16px;
+    padding:22px 24px;
+    border-bottom:1px solid var(--border)
+}
+.booking-modal-header h2{margin:0;color:var(--navy);font:700 20px Manrope,sans-serif}
+.booking-modal-header p{margin:6px 0 0;color:var(--muted);font-size:13px}
+.booking-modal-body{padding:24px}
+.booking-modal-body .badge{display:block;margin-bottom:16px}
+.booking-modal-step[hidden]{display:none}
+.booking-review-value{
+    display:flex;
+    align-items:center;
+    min-height:46px;
+    margin:0;
+    padding:0 13px;
+    border:1px solid var(--border);
+    border-radius:8px;
+    background:#f8fafb;
+    font-weight:600
+}
+.booking-total{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:16px;
+    padding:16px;
+    border-radius:10px;
+    background:#f5f8fa
+}
+.booking-total small{color:var(--muted)}
+.booking-total>strong{color:var(--navy);font-size:22px}
+.booking-modal-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.booking-calendar,.booking-calendar-list{
+    margin-top:18px;
+    padding:22px;
+    background:white;
+    border:1px solid var(--border);
+    border-radius:var(--radius)
+}
+.booking-calendar-toolbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:18px
+}
+.booking-calendar-toolbar h2,.booking-calendar-list h2{
+    margin:0;
+    color:var(--navy);
+    font:700 20px Manrope,sans-serif
+}
+.booking-calendar-grid{
+    display:grid;
+    grid-template-columns:repeat(7,minmax(0,1fr));
+    gap:8px
+}
+.booking-calendar-weekday{
+    padding:8px 4px;
+    color:var(--muted);
+    text-align:center;
+    font-size:12px;
+    font-weight:700
+}
+.booking-calendar-day{
+    min-width:0;
+    min-height:104px;
+    padding:9px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    background:#fff
+}
+.booking-calendar-empty{background:#f8fafb}
+.booking-calendar-today{border-color:var(--teal)}
+.booking-calendar-booked{background:var(--teal-soft);border-color:#8acbc4}
+.booking-calendar-date{font-size:13px;font-weight:700}
+.booking-calendar-tag{
+    display:block;
+    margin-top:7px;
+    padding:4px 5px;
+    border-radius:5px;
+    background:white;
+    color:var(--teal);
+    font-size:10px;
+    line-height:1.3;
+    overflow-wrap:anywhere
+}
+.booking-calendar-legend{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin-top:16px;
+    color:var(--muted);
+    font-size:12px
+}
+.booking-calendar-legend-dot{
+    width:11px;
+    height:11px;
+    border-radius:3px;
+    background:var(--teal-soft);
+    border:1px solid #8acbc4
+}
+.booking-calendar-list h2{margin-bottom:14px}
+.booking-calendar-list p{color:var(--muted)}
 .panel-header{
     padding:18px 20px;
     border-bottom:1px solid var(--border);
@@ -608,6 +743,12 @@ tr:last-child td{border-bottom:0}
     align-items:center;
     font-weight:700
 }
+.name-row {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 18px 20px;
+}
 .quick-action svg{width:20px;color:var(--teal)}
 @media(max-width:1050px){
     .public-nav{display:none}
@@ -644,4 +785,9 @@ tr:last-child td{border-bottom:0}
     .page-heading{align-items:flex-start;gap:15px}
     .quick-actions{grid-template-columns:1fr}
     .form-grid{grid-template-columns:1fr}
+    .name-row{grid-template-columns: 1fr;}
+    .booking-calendar,.booking-calendar-list{padding:14px}
+    .booking-calendar-grid{gap:4px}
+    .booking-calendar-day{min-height:80px;padding:5px}
+    .booking-calendar-tag{font-size:9px;padding:3px}
 }

@@ -2,7 +2,7 @@
 require_once __DIR__ . '/../includes/auth.php';
 
 if ($u = current_user()) {
-    header('Location: ' . role_home($u['role']));
+    header('Location: ' . authenticated_home($u));
     exit;
 }
 
@@ -21,7 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] ==='POST') {
             $result = attempt_login($email, $password);
             if (is_array($result)) {
                 start_user_session($result);
-                header('Location: ' . role_home($result['role']));
+                header('Location: ' . authenticated_home($result));
                 exit;
             }
             $error = $result;
@@ -79,15 +79,39 @@ if ($_SERVER['REQUEST_METHOD'] ==='POST') {
                 <a href="forgot-password.php">Forgot password?</a>
             </div>
             <button class="btn btn-primary auth-submit" type="submit">Sign in <i data-lucide="arrow-right"></i></button>
+            <p style="text-align:center;margin:16px 0;color:#667085">or</p>
+            <div style="display:flex;justify-content:center">
+                <div id="g_id_onload"
+                    data-client_id="PASTE_YOUR_CLIENT_ID"
+                    data-callback="onGoogleSignIn"
+                    data-auto_prompt="false"></div>
+                <div class="g_id_signin" data-type="standard" data-size="large" data-text="signin_with"></div>
+            </div>
             <div class="demo-access"><strong>UI preview access</strong><br>
                 <a href="#" data-demo-login data-email="admin@example.com">Admin</a> ·
                 <a href="#" data-demo-login data-email="staff@example.com">Staff</a> ·
                 <a href="#" data-demo-login data-email="carla@example.com">Vendor</a>
             </div>
             <p class="auth-switch">New to StallHub? <a href="register.php">Create a vendor account</a></p>
+
         </form>
     </main>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
     <script src="../assets/js/app.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <script>
+    function onGoogleSignIn(response) {
+        fetch('google-login.php', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+            body: 'credential=' + encodeURIComponent(response.credential)
+        })
+        .then(r => r.json())
+        .then(data => {
+            if (data.ok) { location.href = data.redirect; }
+         else { alert(data.error); }
+        });
+    }
+    </script>
 </body>
 </html>

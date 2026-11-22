@@ -30,12 +30,11 @@ function dashboard_shell(string $role, string $active, string $title, string $su
                 </a>
             <?php endforeach; ?>
         </nav>
-        <div class="sidebar-footer"><a class="nav-link" href="../index.php"><i data-lucide="log-out"></i>Sign out</a></div>
+        <div class="sidebar-footer"><a class="nav-link" href="../auth/logout.php"><i data-lucide="log-out"></i>Sign out</a></div>
     </aside>
     <div class="app-main">
-        <header class="topbar">
+        <header class="topbar<?= $role === 'Vendor' ? ' vendor-topbar' : '' ?>">
             <button class="mobile-sidebar" aria-label="Open menu"><i data-lucide="menu"></i></button>
-            <div class="topbar-search"><i data-lucide="search"></i><input type="search" placeholder="Search anything..." aria-label="Search"></div>
             <div class="topbar-actions">
                 <button class="icon-button" aria-label="Messages"><i data-lucide="message-square"></i></button>
                 <button class="icon-button" aria-label="Notifications"><i data-lucide="bell"></i></button>

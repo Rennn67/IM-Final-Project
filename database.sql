@@ -18,6 +18,7 @@ CREATE TABLE users (
     middle_name    VARCHAR(50)  NULL,
     last_name      VARCHAR(50)  NOT NULL,
     email          VARCHAR(100) NOT NULL UNIQUE,
+    google_id      VARCHAR(30)  NULL UNIQUE,
     password_hash  VARCHAR(255) NOT NULL,
     role           ENUM('admin', 'staff', 'vendor') NOT NULL DEFAULT 'vendor',
     is_active      BOOLEAN      NOT NULL DEFAULT TRUE,
