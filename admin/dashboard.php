@@ -1,0 +1,1 @@
+<?php $GLOBALS['generic_role']='Administrator';$GLOBALS['generic_active']='Dashboard';$GLOBALS['generic_title']='Admin Dashboard';$GLOBALS['generic_subtitle']='Manage vendors, stalls, bookings, and payments';$GLOBALS['generic_links']=[['Dashboard','layout-dashboard','dashboard.php']];require_once '../includes/generic-ui.php';
