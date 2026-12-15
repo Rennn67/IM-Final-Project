@@ -122,7 +122,7 @@ function dashboard_content(): void { ?>
         </div>
     </section>
 <?php }
-$GLOBALS['page_action'] = 
+$GLOBALS['page_action'] =
 ['Find a stall', 'available-stalls.php'];
 require_once '../includes/dashboard-shell.php';
 $links = [['Dashboard','layout-dashboard','dashboard.php'],
