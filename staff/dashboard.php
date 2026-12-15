@@ -1,1 +1,0 @@
-<?php $GLOBALS['generic_role']='Staff';$GLOBALS['generic_active']='Dashboard';$GLOBALS['generic_title']='Staff Dashboard';$GLOBALS['generic_subtitle']='Review booking requests and record payments';$GLOBALS['generic_links']=[['Dashboard','layout-dashboard','dashboard.php']];require_once '../includes/generic-ui.php';

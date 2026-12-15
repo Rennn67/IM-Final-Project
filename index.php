@@ -80,7 +80,7 @@ require_once __DIR__ . '/config/db.php';
 
     <footer class="public-footer" id="contact">
         <div class="footer-brand"><a class="brand" href="#"><span class="brand-mark">S</span><span>StallHub</span></a><p>Reliable stall reservations for markets, events, and commercial spaces.</p></div>
-        <div><strong>Platform</strong><a href="#stalls">Browse stalls</a><a href="auth/register.php">Vendor registration</a><a href="auth/login.php">Sign in</a></div>
+        <div><strong>Platform</strong><a href="#stalls">Browse stalls</a><a href="auth/register.php">Vendor or owner registration</a><a href="auth/login.php">Sign in</a></div>
         <div><strong>Support</strong><a href="#">Help center</a><a href="#">Cancellation policy</a><a href="mailto:hello@stallhub.local">Contact support</a></div>
         <div class="footer-bottom">© 2026 StallHub. All rights reserved.</div>
     </footer>

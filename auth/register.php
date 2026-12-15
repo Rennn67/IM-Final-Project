@@ -14,6 +14,7 @@ $email = '';
 $phone = '';
 $businessName = '';
 $category = '';
+$accountType = 'vendor';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $value = static fn(string $key): string =>
@@ -26,9 +27,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $phone = $value('phone');
     $businessName = $value('business_name');
     $category = $value('category');
+    $accountType = $value('account_type');
     $password = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
     $confirm = isset($_POST['confirm-password']) && is_string($_POST['confirm-password']) ? $_POST['confirm-password'] : '';
     $categories = ['Food & Beverage', 'Retail', 'Clothing', 'Crafts', 'Services'];
+    $accountTypes = ['vendor', 'owner'];
 
     if (!csrf_valid($_POST['csrf'] ?? null)) {
         $error = 'Your session expired. Please try again.';
@@ -39,7 +42,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         !filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100 ||
         $phone === '' || strlen($phone) > 20 ||
         $businessName === '' || strlen($businessName) > 100 ||
-        !in_array($category, $categories, true)
+        !in_array($accountType, $accountTypes, true) ||
+        ($accountType === 'vendor' && !in_array($category, $categories, true))
     ) {
         $error = 'Please provide valid information in all fields.';
     } elseif (strlen($password) < 8 || strlen($password) > 72) {
@@ -47,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($password !== $confirm) {
         $error = 'Passwords do not match.';
     } elseif (!isset($_POST['terms'])) {
-        $error = 'You must agree to the vendor terms to create an account.';
+        $error = 'You must agree to the terms of service to create an account.';
     } else {
         $pdo = null;
         try {
@@ -64,25 +68,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $lastName,
                 $email,
                 password_hash($password, PASSWORD_DEFAULT),
-                'vendor',
+                $accountType,
             ]);
             $userId = (int) $pdo->lastInsertId();
 
-            $stmt = $pdo->prepare(
-                'INSERT INTO vendors (user_id, business_name, contact_no, business_category)
-                 VALUES (?, ?, ?, ?)'
-            );
-            $stmt->execute([$userId, $businessName, $phone, $category]);
+            if ($accountType === 'owner') {
+                $stmt = $pdo->prepare(
+                    'INSERT INTO stall_owners (user_id, owner_name, contact_no)
+                     VALUES (?, ?, ?)'
+                );
+                $stmt->execute([$userId, $businessName, $phone]);
+            } else {
+                $stmt = $pdo->prepare(
+                    'INSERT INTO vendors (user_id, business_name, contact_no, business_category)
+                     VALUES (?, ?, ?, ?)'
+                );
+                $stmt->execute([$userId, $businessName, $phone, $category]);
+            }
             $pdo->commit();
 
             start_user_session([
                 'user_id' => $userId,
-                'role' => 'vendor',
+                'role' => $accountType,
                 'email' => $email,
                 'first_name' => $firstName,
                 'last_name' => $lastName,
             ]);
-            header('Location: ' . authenticated_home(['role' => 'vendor', 'id' => $userId]));
+            header('Location: ' . authenticated_home(['role' => $accountType, 'id' => $userId]));
             exit;
         } catch (PDOException $e) {
             if ($pdo instanceof PDO && $pdo->inTransaction()) {
@@ -107,7 +119,7 @@ function register_escape(string $value): string
 <html lang="en">
 <head>
     <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Create vendor account | StallHub</title>
+    <title>Create account | StallHub</title>
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../assets/css/app.css">
@@ -122,11 +134,19 @@ function register_escape(string $value): string
     <aside class="auth-art"><a class="brand" href="../index.php"><span class="brand-mark">←</span></a><div class="auth-art-content"><span class="eyebrow">Join the marketplace</span><h1>Grow your business<br>with better spaces.</h1><p>Create a business profile and submit your first stall request in minutes.</p><div class="auth-visual"></div></div></aside>
     <main class="auth-panel">
         <form class="auth-card" method="post" action="register.php" style="width:min(620px,100%)">
-            <h2>Create your account</h2><p>Tell us about yourself and your business.</p>
+            <h2>Create your account</h2><p>Choose how you want to use StallHub.</p>
             <?php if ($error !== ''): ?><div class="badge badge-danger" role="alert"><?php echo register_escape($error); ?></div><?php endif; ?>
             <input type="hidden" name="csrf" value="<?php echo register_escape(csrf_token()); ?>">
 
             <div class="form-grid">
+                <div class="field full">
+                    <label for="account-type">Account type</label>
+                    <select id="account-type" name="account_type" required>
+                        <option value="vendor"<?php echo $accountType === 'vendor' ? ' selected' : ''; ?>>Vendor / Renter</option>
+                        <option value="owner"<?php echo $accountType === 'owner' ? ' selected' : ''; ?>>Stall Owner</option>
+                    </select>
+                </div>
+
                 <div class="name-row">
                     <div class="field">
                         <label for="last">Last name</label>
@@ -152,12 +172,12 @@ function register_escape(string $value): string
                 </div>
 
                 <div class="field">
-                    <label for="business">Business name</label>
+                    <label for="business"><span id="business-label"><?php echo $accountType === 'owner' ? 'Owner or organization name' : 'Business name'; ?></span></label>
                     <input id="business" name="business_name" value="<?php echo register_escape($businessName); ?>" required maxlength="100" placeholder="Carla's Kitchen">
                 </div>
-                <div class="field">
+                <div class="field" id="category-field"<?php echo $accountType === 'owner' ? ' style="display:none"' : ''; ?>>
                     <label for="category">Business category</label>
-                    <select id="category" name="category" required>
+                    <select id="category" name="category"<?php echo $accountType === 'vendor' ? ' required' : ''; ?>>
                         <option value="">Select category</option>
                         <?php foreach (['Food & Beverage', 'Retail', 'Clothing', 'Crafts', 'Services'] as $option): ?>
                             <option value="<?php echo register_escape($option); ?>"<?php echo $category === $option ? ' selected' : ''; ?>><?php echo register_escape($option); ?></option>
@@ -181,14 +201,22 @@ function register_escape(string $value): string
                 </div>
 
                 <div class="field full">
-                    <label><input type="checkbox" name="terms" value="1" required> I agree to the Terms of Service and vendor policies.</label>
+                    <label><input type="checkbox" name="terms" value="1" required> I agree to the Terms of Service and account policies.</label>
                 </div>
             </div>
 
-            <button class="btn btn-primary auth-submit" type="submit">Create vendor account <i data-lucide="arrow-right"></i></button>
+            <button class="btn btn-primary auth-submit" type="submit">Create account <i data-lucide="arrow-right"></i></button>
             <p class="auth-switch">Already have an account? <a href="login.php">Sign in</a></p>
         </form>
     </main>
     <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script><script src="../assets/js/app.js"></script>
+    <script>
+    document.getElementById('account-type').addEventListener('change', function () {
+        const owner = this.value === 'owner';
+        document.getElementById('category-field').style.display = owner ? 'none' : '';
+        document.getElementById('category').required = !owner;
+        document.getElementById('business-label').textContent = owner ? 'Owner or organization name' : 'Business name';
+    });
+    </script>
 </body>
 </html>

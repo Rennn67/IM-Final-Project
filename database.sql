@@ -20,7 +20,7 @@ CREATE TABLE users (
     email          VARCHAR(100) NOT NULL UNIQUE,
     google_id      VARCHAR(30)  NULL UNIQUE,
     password_hash  VARCHAR(255) NOT NULL,
-    role           ENUM('admin', 'staff', 'vendor') NOT NULL DEFAULT 'vendor',
+    role           ENUM('admin', 'owner', 'vendor') NOT NULL DEFAULT 'vendor',
     is_active      BOOLEAN      NOT NULL DEFAULT TRUE,
     created_at     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
@@ -43,6 +43,20 @@ CREATE TABLE vendors (
 ) ENGINE=InnoDB;
 
 -- -----------------------------------------------------
+-- STALL OWNERS: users who own and manage physical stalls
+-- -----------------------------------------------------
+CREATE TABLE stall_owners (
+    owner_id    INT AUTO_INCREMENT PRIMARY KEY,
+    user_id     INT          NOT NULL UNIQUE,
+    owner_name  VARCHAR(100) NOT NULL,
+    contact_no  VARCHAR(20)  NULL,
+    created_at  TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_stall_owners_user
+        FOREIGN KEY (user_id) REFERENCES users(user_id)
+        ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+-- -----------------------------------------------------
 -- STALL_TYPES: pricing lookup
 -- -----------------------------------------------------
 CREATE TABLE stall_types (
@@ -58,13 +72,17 @@ CREATE TABLE stall_types (
 CREATE TABLE stalls (
     stall_id    INT AUTO_INCREMENT PRIMARY KEY,
     type_id     INT          NOT NULL,
+    owner_id    INT          NULL,
     stall_code  VARCHAR(20)  NOT NULL UNIQUE,
     location    VARCHAR(100) NULL,
     size        VARCHAR(30)  NULL,
     status      ENUM('active', 'maintenance', 'inactive') NOT NULL DEFAULT 'active',
     CONSTRAINT fk_stalls_type
         FOREIGN KEY (type_id) REFERENCES stall_types(type_id)
-        ON UPDATE CASCADE
+        ON UPDATE CASCADE,
+    CONSTRAINT fk_stalls_owner
+        FOREIGN KEY (owner_id) REFERENCES stall_owners(owner_id)
+        ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
 -- -----------------------------------------------------
@@ -187,29 +205,32 @@ JOIN stall_types t ON t.type_id = s.type_id;
 -- =====================================================
 INSERT INTO users (first_name, middle_name, last_name, email, password_hash, role) VALUES
 ('Ana',   'Reyes', 'Cruz',   'admin@example.com',  '$2y$10$chvWCUmLdKq40TjNJIeLPerjRzszfc8FqUaRX2j/atHXwiqUj829i', 'admin'),
-('Ben',   NULL,    'Santos', 'staff@example.com',  '$2y$10$chvWCUmLdKq40TjNJIeLPerjRzszfc8FqUaRX2j/atHXwiqUj829i', 'staff'),
 ('Carla', 'Lim',   'Diaz',   'carla@example.com',  '$2y$10$chvWCUmLdKq40TjNJIeLPerjRzszfc8FqUaRX2j/atHXwiqUj829i', 'vendor'),
-('Dante', NULL,    'Ramos',  'dante@example.com',  '$2y$10$chvWCUmLdKq40TjNJIeLPerjRzszfc8FqUaRX2j/atHXwiqUj829i', 'vendor');
+('Dante', NULL,    'Ramos',  'dante@example.com',  '$2y$10$chvWCUmLdKq40TjNJIeLPerjRzszfc8FqUaRX2j/atHXwiqUj829i', 'vendor'),
+('Maria', NULL,    'Flores', 'owner@example.com',  '$2y$10$chvWCUmLdKq40TjNJIeLPerjRzszfc8FqUaRX2j/atHXwiqUj829i', 'owner');
 
 INSERT INTO vendors (user_id, business_name, contact_no, business_category, status) VALUES
-(3, 'Carla''s Kitchen',  '09171234567', 'Food',    'approved'),
-(4, 'Dante Crafts',      '09181234567', 'Handicraft', 'approved');
+(2, 'Carla''s Kitchen',  '09171234567', 'Food',    'approved'),
+(3, 'Dante Crafts',      '09181234567', 'Handicraft', 'approved');
+
+INSERT INTO stall_owners (user_id, owner_name, contact_no) VALUES
+(4, 'Flores Stall Properties', '09191234567');
 
 INSERT INTO stall_types (type_name, daily_rate, description) VALUES
 ('Small',  300.00, 'Compact stall for light goods'),
 ('Medium', 500.00, 'Standard stall'),
 ('Large',  800.00, 'Large stall with extra space');
 
-INSERT INTO stalls (type_id, stall_code, location, size, status) VALUES
-(1, 'A-01', 'Zone A', '2x2 m', 'active'),
-(2, 'B-01', 'Zone B', '3x3 m', 'active'),
-(3, 'C-01', 'Zone C', '4x4 m', 'active');
+INSERT INTO stalls (type_id, owner_id, stall_code, location, size, status) VALUES
+(1, 1, 'A-01', 'Zone A', '2x2 m', 'active'),
+(2, 1, 'B-01', 'Zone B', '3x3 m', 'active'),
+(3, 1, 'C-01', 'Zone C', '4x4 m', 'active');
 
 -- Example approved booking: Carla books B-01 for 3 days
 INSERT INTO bookings
     (vendor_id, stall_id, start_date, end_date, daily_rate, total_amount, status, approved_by, approved_at)
 VALUES
-    (1, 2, '2026-12-05', '2026-12-07', 500.00, 1500.00, 'approved', 2, NOW());
+    (1, 2, '2026-12-05', '2026-12-07', 500.00, 1500.00, 'approved', 1, NOW());
 
 INSERT INTO booking_days (booking_id, stall_id, booking_date) VALUES
 (1, 2, '2026-12-05'),

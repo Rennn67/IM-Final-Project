@@ -10,9 +10,27 @@ function role_home(string $role): string
 {
     return match ($role) {
         'admin'  => '../admin/dashboard.php',
-        'staff'  => '../staff/dashboard.php',
+        'owner'  => '../owner/dashboard.php',
         default  => '../vendor/dashboard.php',
     };
+}
+
+function owner_profile_complete(int $userId): bool
+{
+    if ($userId < 1) {
+        return false;
+    }
+
+    $stmt = db()->prepare(
+        "SELECT 1
+           FROM stall_owners
+          WHERE user_id = ?
+            AND TRIM(owner_name) <> ''
+            AND contact_no IS NOT NULL AND TRIM(contact_no) <> ''
+          LIMIT 1"
+    );
+    $stmt->execute([$userId]);
+    return $stmt->fetchColumn() !== false;
 }
 
 function vendor_profile_complete(int $userId): bool
@@ -41,6 +59,9 @@ function authenticated_home(array $user): string
 
     if ($role === 'vendor' && !vendor_profile_complete($userId)) {
         return '../vendor/profile.php?setup=1';
+    }
+    if ($role === 'owner' && !owner_profile_complete($userId)) {
+        return '../owner/profile.php?setup=1';
     }
 
     return role_home($role);
@@ -101,6 +122,14 @@ function require_role(string $role): array
         !vendor_profile_complete((int) $user['id'])
     ) {
         header('Location: ../vendor/profile.php?setup=1');
+        exit;
+    }
+    if (
+        $role === 'owner' &&
+        basename(str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''))) !== 'profile.php' &&
+        !owner_profile_complete((int) $user['id'])
+    ) {
+        header('Location: ../owner/profile.php?setup=1');
         exit;
     }
     return $user;

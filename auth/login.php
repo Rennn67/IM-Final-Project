@@ -89,10 +89,10 @@ if ($_SERVER['REQUEST_METHOD'] ==='POST') {
             </div>
             <div class="demo-access"><strong>UI preview access</strong><br>
                 <a href="#" data-demo-login data-email="admin@example.com">Admin</a> ·
-                <a href="#" data-demo-login data-email="staff@example.com">Staff</a> ·
+                <a href="#" data-demo-login data-email="owner@example.com">Owner</a> ·
                 <a href="#" data-demo-login data-email="carla@example.com">Vendor</a>
             </div>
-            <p class="auth-switch">New to StallHub? <a href="register.php">Create a vendor account</a></p>
+            <p class="auth-switch">New to StallHub? <a href="register.php">Create an account</a></p>
 
         </form>
     </main>
