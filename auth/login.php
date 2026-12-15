@@ -28,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] ==='POST') {
         } catch (PDOException $e) {
             error_log('Login DB error: ' . $e->getMessage());
             $error = 'Cannot reach the database. Check config/secrets.php and that MySQL is running.';
-        
+
         }
     }
 }
