@@ -66,7 +66,7 @@ try {
     }
 
     $stallStatement = $pdo->prepare(
-        'SELECT s.stall_id, t.daily_rate
+        'SELECT s.stall_id, COALESCE(s.daily_rate, t.daily_rate) AS daily_rate
            FROM stalls s
            JOIN stall_types t ON t.type_id = s.type_id
           WHERE s.stall_code = ? AND s.status = ? FOR UPDATE'
@@ -79,9 +79,19 @@ try {
     }
 
     $existingBookingStatement = $pdo->prepare(
-        'SELECT booking_id FROM bookings WHERE stall_id = ? LIMIT 1 FOR UPDATE'
+        "SELECT booking_id
+           FROM bookings
+          WHERE stall_id = ?
+            AND status IN ('pending', 'approved')
+            AND start_date <= ?
+            AND end_date >= ?
+          LIMIT 1 FOR UPDATE"
     );
-    $existingBookingStatement->execute([(int) $stall['stall_id']]);
+    $existingBookingStatement->execute([
+        (int) $stall['stall_id'],
+        $end->format('Y-m-d'),
+        $start->format('Y-m-d'),
+    ]);
     if ($existingBookingStatement->fetchColumn() !== false) {
         $pdo->rollBack();
         $redirectToForm('unavailable', $selectedStall['id'], $startValue, $endValue);

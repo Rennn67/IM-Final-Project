@@ -1,11 +1,18 @@
 <?php
 require_once '../includes/dashboard-shell.php';
+require_once __DIR__ . '/includes/owner-helpers.php';
 
 $user = require_role('owner');
+$ownerId = owner_require_profile($user);
 $error = '';
 $profileLoadError = '';
 $saved = !empty($_SESSION['owner_profile_saved']);
 unset($_SESSION['owner_profile_saved']);
+$profileSetupNotice = $_SESSION['owner_profile_notice'] ?? '';
+unset($_SESSION['owner_profile_notice']);
+if ($profileSetupNotice === '' && isset($_GET['setup'])) {
+    $profileSetupNotice = 'Complete your owner profile first to access owner features.';
+}
 $profile = null;
 
 try {
@@ -13,6 +20,7 @@ try {
     $stmt->execute([(int) $user['id']]);
     $profile = $stmt->fetch() ?: null;
 } catch (PDOException $e) {
+    error_log('Owner profile load error: ' . $e->getMessage());
     $profileLoadError = 'Your owner profile could not be loaded.';
 }
 
@@ -47,10 +55,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 function dashboard_content(): void
 {
-    global $ownerName, $phone, $error, $profileLoadError, $saved;
+    global $ownerName, $phone, $error, $profileLoadError, $profileSetupNotice, $saved;
     ?>
     <section class="panel" style="max-width:760px;margin:auto"><div class="panel-header"><h3>Owner profile</h3></div><div style="padding:24px">
         <?php if ($profileLoadError): ?><div class="badge badge-danger"><?= htmlspecialchars($profileLoadError) ?></div><?php endif; ?>
+        <?php if ($profileSetupNotice): ?><div class="badge badge-info" role="status"><?= htmlspecialchars($profileSetupNotice) ?></div><?php endif; ?>
         <?php if ($saved): ?><div class="badge badge-success">Your owner profile was updated.</div><?php endif; ?>
         <?php if ($error): ?><div class="badge badge-danger"><?= htmlspecialchars($error) ?></div><?php endif; ?>
         <form method="post" action="profile.php"><input type="hidden" name="csrf" value="<?= htmlspecialchars(csrf_token()) ?>">
@@ -59,5 +68,5 @@ function dashboard_content(): void
         </form>
     </div></section>
 <?php }
-$links = [['Dashboard','layout-dashboard','dashboard.php'],['My Stalls','store','stalls.php'],['Booking Requests','calendar-days','bookings.php'],['Owner Profile','building-2','profile.php']];
+$links = [['Dashboard','layout-dashboard','dashboard.php'],['My Stalls','store','stalls.php'],['Add Stall','plus','add-stall.php'],['Booking Requests','calendar-days','bookings.php'],['Payments','wallet','payments.php'],['Booking Details','file-text','booking-view.php'],['Notifications','bell','notifications.php'],['Owner Profile','building-2','profile.php']];
 dashboard_shell('Owner', 'Owner Profile', 'Owner Profile', 'Maintain your stall owner account details.', $links);

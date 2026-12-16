@@ -18,6 +18,35 @@ window.addEventListener("DOMContentLoaded", function () {
         sidebar.classList.toggle("open");
     });
 
+    var dropdownTriggers = document.querySelectorAll("[data-dropdown-trigger]");
+    function closeDropdowns() {
+        dropdownTriggers.forEach(function (trigger) {
+            var dropdown = document.getElementById(trigger.getAttribute("aria-controls"));
+            if (dropdown) dropdown.hidden = true;
+            trigger.setAttribute("aria-expanded", "false");
+        });
+    }
+
+    dropdownTriggers.forEach(function (trigger) {
+        trigger.addEventListener("click", function () {
+            var dropdown = document.getElementById(this.getAttribute("aria-controls"));
+            if (!dropdown) return;
+
+            var shouldOpen = dropdown.hidden;
+            closeDropdowns();
+            dropdown.hidden = !shouldOpen;
+            this.setAttribute("aria-expanded", String(shouldOpen));
+        });
+    });
+
+    document.addEventListener("click", function (event) {
+        if (!event.target.closest(".topbar-dropdown-wrap")) closeDropdowns();
+    });
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") closeDropdowns();
+    });
+
     document.querySelectorAll("[data-demo-login]").forEach(function (link) {
         link.addEventListener("click", function (event) {
             event.preventDefault();

@@ -2,6 +2,12 @@
 function dashboard_shell(string $role, string $active, string $title, string $subtitle, array $links): void {
     $name = $role === 'Administrator' ? 'Ana Cruz' : ($role === 'Staff' ? 'Ben Santos' : 'Carla Diaz');
     $initials = $role === 'Administrator' ? 'AC' : ($role === 'Staff' ? 'BS' : 'CD');
+    $messageLink = null;
+    $notificationLink = null;
+    foreach ($links as $link) {
+        if ($link[0] === 'Messages / Support') $messageLink = $link;
+        if ($link[0] === 'Notifications') $notificationLink = $link;
+    }
     ?>
 <!doctype html>
 <html lang="en">
@@ -37,7 +43,7 @@ function dashboard_shell(string $role, string $active, string $title, string $su
                     <div class="topbar-dropdown" id="messages-dropdown" hidden>
                         <strong>Messages</strong>
                         <p>No new messages to display.</p>
-                        <?php if ($role === 'Vendor'): ?><a href="support.php">Open messages &amp; support <i data-lucide="arrow-up-right"></i></a><?php endif; ?>
+                        <?php if ($messageLink): ?><a href="<?= htmlspecialchars($messageLink[2]) ?>">Open messages &amp; support <i data-lucide="arrow-up-right"></i></a><?php endif; ?>
                     </div>
                 </div>
                 <div class="topbar-dropdown-wrap">
@@ -47,7 +53,7 @@ function dashboard_shell(string $role, string $active, string $title, string $su
                     <div class="topbar-dropdown" id="notifications-dropdown" hidden>
                         <strong>Notifications</strong>
                         <p>No new notifications to display.</p>
-                        <?php if ($role === 'Vendor'): ?><a href="notifications.php">View all notifications <i data-lucide="arrow-up-right"></i></a><?php endif; ?>
+                        <?php if ($notificationLink): ?><a href="<?= htmlspecialchars($notificationLink[2]) ?>">View all notifications <i data-lucide="arrow-up-right"></i></a><?php endif; ?>
                     </div>
                 </div>
                 <div class="user-menu"><div class="avatar"><?= htmlspecialchars($initials) ?></div><div><strong><?= htmlspecialchars($name) ?></strong><small><?= htmlspecialchars($role) ?></small></div></div>

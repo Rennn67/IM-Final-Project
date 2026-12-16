@@ -116,6 +116,22 @@ function require_role(string $role): array
     $user = current_user();
     if (!$user) { header('Location: ../auth/login.php'); exit; }
     if ($user['role'] !== $role) { header('Location: ' . role_home($user['role'])); exit; }
+    if ($role === 'vendor') {
+        $stmt = db()->prepare(
+            'SELECT u.is_active, v.status
+               FROM users u
+               LEFT JOIN vendors v ON v.user_id = u.user_id
+              WHERE u.user_id = ?
+              LIMIT 1'
+        );
+        $stmt->execute([(int) $user['id']]);
+        $account = $stmt->fetch();
+        if (!$account || !(bool) $account['is_active'] || $account['status'] === 'suspended') {
+            logout_user();
+            header('Location: ../auth/login.php?account=inactive');
+            exit;
+        }
+    }
     if (
         $role === 'vendor' &&
         basename(str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''))) !== 'profile.php' &&

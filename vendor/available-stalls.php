@@ -2,28 +2,6 @@
 require_once '../includes/stalls.php';
 require_once '../includes/dashboard-shell.php';
 
-$allStalls = get_stalls();
-$stalls = [];
-$stallListError = '';
-try {
-    $bookedCodes = db()->query(
-        'SELECT DISTINCT s.stall_code
-           FROM bookings b
-           JOIN stalls s ON s.stall_id = b.stall_id'
-    )->fetchAll(PDO::FETCH_COLUMN);
-    $bookedCodes = array_fill_keys($bookedCodes, true);
-    $stalls = array_filter(
-        $allStalls,
-        static fn(array $stall): bool => !isset($bookedCodes[$stall['id']])
-    );
-} catch (PDOException $e) {
-    error_log('Available stalls query error: ' . $e->getMessage());
-    $stallListError = 'Available stalls could not be loaded. Please try again later.';
-}
-$requestedStallCode = isset($_GET['stall']) && is_string($_GET['stall']) ? $_GET['stall'] : null;
-$selectedStall = $requestedStallCode !== null
-    ? ($stalls[$requestedStallCode] ?? null)
-    : null;
 $today = date('Y-m-d');
 $dateParam = static function (string $key) use ($today): string {
     $value = $_GET[$key] ?? null;
@@ -45,6 +23,33 @@ $endDate = $dateParam('end');
 if ($endDate < $startDate) {
     $endDate = $startDate;
 }
+$allStalls = [];
+$stalls = [];
+$stallListError = '';
+try {
+    $allStalls = get_stalls();
+    $bookedStatement = db()->prepare(
+        "SELECT DISTINCT s.stall_code
+           FROM bookings b
+           JOIN stalls s ON s.stall_id = b.stall_id
+          WHERE b.status IN ('pending', 'approved')
+            AND b.start_date <= ?
+            AND b.end_date >= ?"
+    );
+    $bookedStatement->execute([$endDate, $startDate]);
+    $bookedCodes = array_fill_keys($bookedStatement->fetchAll(PDO::FETCH_COLUMN), true);
+    $stalls = array_filter(
+        $allStalls,
+        static fn(array $stall): bool => !isset($bookedCodes[$stall['id']])
+    );
+} catch (PDOException $e) {
+    error_log('Available stalls query error: ' . $e->getMessage());
+    $stallListError = 'Available stalls could not be loaded. Please try again later.';
+}
+$requestedStallCode = isset($_GET['stall']) && is_string($_GET['stall']) ? $_GET['stall'] : null;
+$selectedStall = $requestedStallCode !== null
+    ? ($stalls[$requestedStallCode] ?? null)
+    : null;
 $bookingError = isset($_GET['error']) && is_string($_GET['error']) ? $_GET['error'] : '';
 $bookingErrorMessage = match ($bookingError) {
     'dates' => 'Please choose valid booking dates and try again.',
@@ -101,6 +106,7 @@ function dashboard_content(): void {
 <?php foreach ($stalls as $stall): ?>
 <article class="stall-card">
     <div class="stall-image <?= htmlspecialchars($stall['image']) ?>">
+        <?php if ($stall['image_path'] !== null): ?><img src="../owner/<?= htmlspecialchars($stall['image_path']) ?>" alt="<?= htmlspecialchars($stall['name']) ?>" loading="lazy"><?php endif; ?>
         <span class="badge badge-success">Available</span>
     </div>
     <div class="stall-card-body">
@@ -109,7 +115,7 @@ function dashboard_content(): void {
         <p><?= htmlspecialchars($stall['details']) ?></p>
         <div class="stall-card-foot">
             <div>
-                <strong>₱<?= number_format($stall['price']) ?></strong>
+                <strong>₱<?= number_format($stall['price'], 2) ?></strong>
                 <span>/ day</span>
             </div>
             <button class="btn btn-primary" type="button" data-book-stall="<?= htmlspecialchars($stall['id']) ?>">Book now</button>
@@ -141,7 +147,7 @@ function dashboard_content(): void {
                         <select name="stall_id" id="booking-stall" required>
                             <?php foreach ($stalls as $stall): ?>
                                 <option value="<?= htmlspecialchars($stall['id']) ?>"
-                                        data-price="<?= (int) $stall['price'] ?>"
+                                        data-price="<?= htmlspecialchars(number_format((float) $stall['price'], 2, '.', '')) ?>"
                                         <?= $selectedStall && $stall['id'] === $selectedStall['id'] ? 'selected' : '' ?>>
                                     <?= htmlspecialchars($stall['id'] . ' · ' . $stall['name']) ?>
                                 </option>
@@ -233,7 +239,7 @@ function updateBookingTotal() {
     const start = new Date(bookingStart.value + 'T00:00:00');
     const end = new Date(bookingEnd.value + 'T00:00:00');
     const days = Math.max(0, Math.round((end - start) / 86400000) + 1);
-    bookingBreakdown.textContent = `${days} rental day${days === 1 ? '' : 's'} × ₱${price.toLocaleString()}`;
+    bookingBreakdown.textContent = `${days} rental day${days === 1 ? '' : 's'} × ₱${price.toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
     bookingTotal.textContent = '₱' + (days * price).toLocaleString('en-PH', {minimumFractionDigits: 2});
 }
 
@@ -254,7 +260,7 @@ function showBookingReview() {
 
     document.getElementById('booking-review-stall').textContent = option.textContent.trim();
     document.getElementById('booking-review-rate').textContent =
-        '₱' + Number(option.dataset.price).toLocaleString() + ' / day';
+        '₱' + Number(option.dataset.price).toLocaleString('en-PH', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' / day';
     document.getElementById('booking-review-start').textContent = formatDate(bookingStart.value);
     document.getElementById('booking-review-end').textContent = formatDate(bookingEnd.value);
     document.getElementById('booking-review-breakdown').textContent = bookingBreakdown.textContent;
