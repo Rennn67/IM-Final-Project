@@ -8,78 +8,113 @@ $notice = $_SESSION['admin_vendor_notice'] ?? '';
 unset($_SESSION['admin_vendor_notice']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $vendorId = filter_var($_POST['vendor_id'] ?? null, FILTER_VALIDATE_INT);
+    $accountId = filter_var($_POST['account_id'] ?? null, FILTER_VALIDATE_INT);
+    $accountType = isset($_POST['account_type']) && is_string($_POST['account_type']) ? $_POST['account_type'] : '';
     $status = isset($_POST['status']) && is_string($_POST['status']) ? $_POST['status'] : '';
     $csrf = isset($_POST['csrf']) && is_string($_POST['csrf']) ? $_POST['csrf'] : null;
     if (!csrf_valid($csrf)) {
         $error = 'Your session expired. Please try again.';
-    } elseif (!$vendorId || $vendorId < 1 || !in_array($status, ['approved', 'suspended'], true)) {
-        $error = 'Select a valid vendor action.';
+    } elseif (!$accountId || $accountId < 1 || !in_array($accountType, ['owner', 'vendor'], true)) {
+        $error = 'Select a valid account action.';
+    } elseif (
+        ($accountType === 'vendor' && !in_array($status, ['approved', 'suspended'], true)) ||
+        ($accountType === 'owner' && !in_array($status, ['active', 'deactivated'], true))
+    ) {
+        $error = 'Select a valid account status.';
     } else {
         try {
-            $stmt = db()->prepare('UPDATE vendors SET status = ? WHERE vendor_id = ?');
-            $stmt->execute([$status, $vendorId]);
+            if ($accountType === 'vendor') {
+                $stmt = db()->prepare('UPDATE vendors SET status = ? WHERE vendor_id = ?');
+                $stmt->execute([$status, $accountId]);
+                $lookup = db()->prepare('SELECT 1 FROM vendors WHERE vendor_id = ?');
+                $lookup->execute([$accountId]);
+            } else {
+                $stmt = db()->prepare("UPDATE users SET is_active = ? WHERE user_id = ? AND role = 'owner'");
+                $stmt->execute([$status === 'active' ? 1 : 0, $accountId]);
+                $lookup = db()->prepare("SELECT 1 FROM users WHERE user_id = ? AND role = 'owner'");
+                $lookup->execute([$accountId]);
+            }
             if ($stmt->rowCount() === 0) {
-                $check = db()->prepare('SELECT 1 FROM vendors WHERE vendor_id = ?');
-                $check->execute([$vendorId]);
-                if (!$check->fetchColumn()) {
-                    throw new RuntimeException('That vendor could not be found.');
+                if (!$lookup->fetchColumn()) {
+                    throw new RuntimeException('That account could not be found.');
                 }
             }
-            $_SESSION['admin_vendor_notice'] = 'Vendor status updated to ' . $status . '.';
+            $roleLabel = $accountType === 'vendor' ? 'Vendor' : 'Owner';
+            $statusLabel = $status === 'deactivated' ? 'deactivated' : $status;
+            $_SESSION['admin_vendor_notice'] = $roleLabel . ' account ' . $statusLabel . '.';
             header('Location: vendors.php');
             exit;
         } catch (RuntimeException $e) {
             $error = $e->getMessage();
         } catch (PDOException $e) {
-            error_log('Admin vendor update error: ' . $e->getMessage());
-            $error = 'The vendor status could not be updated.';
+            error_log('Admin account update error: ' . $e->getMessage());
+            $error = 'The account status could not be updated.';
         }
     }
 }
 
-$vendors = [];
+$accounts = [];
 $loadError = '';
 try {
-    $vendors = db()->query(
-        "SELECT v.vendor_id, v.business_name, v.contact_no, v.business_category, v.permit_no, v.status, v.created_at,
-                u.first_name, u.last_name, u.email
-           FROM vendors v
-           JOIN users u ON u.user_id = v.user_id
-          ORDER BY FIELD(v.status, 'pending', 'approved', 'suspended'), v.created_at DESC"
+    $accounts = db()->query(
+        "SELECT u.user_id, u.role, u.first_name, u.last_name, u.email, u.is_active,
+                COALESCE(o.owner_name, CONCAT_WS(' ', u.first_name, u.last_name), '') AS owner_name,
+                o.contact_no AS owner_contact,
+                v.vendor_id, v.business_name, v.contact_no AS vendor_contact,
+                v.business_category, v.permit_no, v.status AS vendor_status,
+                COALESCE(v.created_at, o.created_at, u.created_at) AS created_at
+           FROM users u
+           LEFT JOIN vendors v ON v.user_id = u.user_id
+           LEFT JOIN stall_owners o ON o.user_id = u.user_id
+          WHERE u.role IN ('owner', 'vendor')
+          ORDER BY u.role, u.created_at DESC"
     )->fetchAll();
 } catch (PDOException $e) {
-    error_log('Admin vendors load error: ' . $e->getMessage());
-    $loadError = 'Vendor accounts could not be loaded.';
+    error_log('Admin accounts load error: ' . $e->getMessage());
+    $loadError = 'User accounts could not be loaded.';
 }
 
 function dashboard_content(): void
 {
-    global $vendors, $error, $notice, $loadError;
+    global $accounts, $error, $notice, $loadError;
     ?>
     <?php if ($error !== ''): ?><div class="badge badge-danger" role="alert"><?= htmlspecialchars($error) ?></div><?php endif; ?>
     <?php if ($notice !== ''): ?><div class="badge badge-success" role="status"><?= htmlspecialchars($notice) ?></div><?php endif; ?>
     <?php if ($loadError !== ''): ?><div class="badge badge-danger" role="alert"><?= htmlspecialchars($loadError) ?></div><?php endif; ?>
     <section class="data-card">
-        <div class="panel-header"><h3>Vendor accounts</h3><span class="badge badge-info"><?= count($vendors) ?> vendors</span></div>
-        <div class="table-wrap"><table><thead><tr><th>Business</th><th>Contact</th><th>Category</th><th>Permit</th><th>Status</th><th>Action</th></tr></thead><tbody>
-        <?php if (!$vendors): ?><tr><td colspan="6">No vendor accounts found.</td></tr>
-        <?php else: foreach ($vendors as $vendor): ?>
+        <div class="panel-header"><h3>User accounts</h3><span class="badge badge-info"><?= count($accounts) ?> accounts</span></div>
+        <div class="table-wrap"><table><thead><tr><th>Account</th><th>Role</th><th>Contact</th><th>Business details</th><th>Status</th><th>Action</th></tr></thead><tbody>
+        <?php if (!$accounts): ?><tr><td colspan="6">No user accounts found.</td></tr>
+        <?php else: foreach ($accounts as $account): ?>
+            <?php
+            $isVendor = $account['role'] === 'vendor';
+            $accountStatus = $isVendor
+                ? ($account['vendor_status'] ?? 'pending')
+                : ((bool) $account['is_active'] ? 'active' : 'deactivated');
+            $accountName = $isVendor
+                ? ($account['business_name'] ?? trim($account['first_name'] . ' ' . $account['last_name']))
+                : $account['owner_name'];
+            ?>
             <tr>
-                <td><strong><?= htmlspecialchars($vendor['business_name']) ?></strong><br><small><?= htmlspecialchars($vendor['first_name'] . ' ' . $vendor['last_name'] . ' · ' . $vendor['email']) ?></small></td>
-                <td><?= htmlspecialchars($vendor['contact_no'] ?? '—') ?></td>
-                <td><?= htmlspecialchars($vendor['business_category'] ?? '—') ?></td>
-                <td><?= htmlspecialchars($vendor['permit_no'] ?? '—') ?></td>
-                <td><?= htmlspecialchars(ucfirst($vendor['status'])) ?></td>
+                <td><strong><?= htmlspecialchars($accountName) ?></strong><br><small><?= htmlspecialchars($account['first_name'] . ' ' . $account['last_name'] . ' · ' . $account['email']) ?></small></td>
+                <td><?= $isVendor ? 'Vendor' : 'Owner' ?></td>
+                <td><?= htmlspecialchars(($isVendor ? $account['vendor_contact'] : $account['owner_contact']) ?? '—') ?></td>
+                <td><?= $isVendor ? htmlspecialchars(($account['business_category'] ?? '—') . ' · ' . ($account['permit_no'] ?? '—')) : '—' ?></td>
+                <td><?= htmlspecialchars(ucfirst($accountStatus)) ?></td>
                 <td>
                     <form method="post" action="vendors.php">
                         <input type="hidden" name="csrf" value="<?= htmlspecialchars(csrf_token()) ?>">
-                        <input type="hidden" name="vendor_id" value="<?= (int) $vendor['vendor_id'] ?>">
-                        <?php if ($vendor['status'] === 'suspended'): ?>
+                        <input type="hidden" name="account_type" value="<?= $isVendor ? 'vendor' : 'owner' ?>">
+                        <input type="hidden" name="account_id" value="<?= (int) ($isVendor ? $account['vendor_id'] : $account['user_id']) ?>">
+                        <?php if ($isVendor && $accountStatus === 'suspended'): ?>
                             <button class="btn btn-primary" type="submit" name="status" value="approved">Approve</button>
-                        <?php else: ?>
+                        <?php elseif ($isVendor): ?>
                             <button class="btn btn-outline" type="submit" name="status" value="suspended">Suspend</button>
-                            <?php if ($vendor['status'] === 'pending'): ?><button class="btn btn-primary" type="submit" name="status" value="approved">Approve</button><?php endif; ?>
+                            <?php if ($accountStatus === 'pending'): ?><button class="btn btn-primary" type="submit" name="status" value="approved">Approve</button><?php endif; ?>
+                        <?php elseif ($accountStatus === 'deactivated'): ?>
+                            <button class="btn btn-primary" type="submit" name="status" value="active">Activate</button>
+                        <?php else: ?>
+                            <button class="btn btn-outline" type="submit" name="status" value="deactivated">Deactivate</button>
                         <?php endif; ?>
                     </form>
                 </td>
@@ -90,4 +125,4 @@ function dashboard_content(): void
     <?php
 }
 
-dashboard_shell('Admin', 'Vendors', 'Vendor Accounts', 'Review and manage vendor account approvals.', admin_navigation_links());
+dashboard_shell('Admin', 'Accounts', 'User Accounts', 'Review vendors and manage owner accounts.', admin_navigation_links());

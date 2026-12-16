@@ -132,6 +132,21 @@ function require_role(string $role): array
             exit;
         }
     }
+    if ($role === 'owner') {
+        $stmt = db()->prepare(
+            "SELECT is_active
+               FROM users
+              WHERE user_id = ? AND role = 'owner'
+              LIMIT 1"
+        );
+        $stmt->execute([(int) $user['id']]);
+        $account = $stmt->fetch();
+        if (!$account || !(bool) $account['is_active']) {
+            logout_user();
+            header('Location: ../auth/login.php?account=inactive');
+            exit;
+        }
+    }
     if (
         $role === 'vendor' &&
         basename(str_replace('\\', '/', (string) ($_SERVER['SCRIPT_NAME'] ?? ''))) !== 'profile.php' &&

@@ -80,12 +80,12 @@ function dashboard_content(): void {
             <thead>
                 <tr>
                     <th>Reference</th><th>Stall</th><th>Venue</th><th>Rental period</th>
-                    <th>Amount</th><th>Payment</th><th>Booking status</th>
+                    <th>Amount</th><th>Payment</th><th>Booking status</th><th>Action</th>
                 </tr>
             </thead>
             <tbody>
                 <?php if ($bookings === []): ?>
-                    <tr><td colspan="7">No bookings yet.</td></tr>
+                    <tr><td colspan="8">No bookings yet.</td></tr>
                 <?php else: ?>
                     <?php foreach ($bookings as $booking): ?>
                         <?php
@@ -115,6 +115,13 @@ function dashboard_content(): void {
                                 <span class="badge badge-<?= $statusClasses[$status] ?? 'info' ?>">
                                     <?= htmlspecialchars($statusLabels[$status] ?? ucfirst($status)) ?>
                                 </span>
+                            </td>
+                            <td>
+                                <?php if ($status === 'approved' && !in_array($paymentStatus, ['pending', 'paid'], true)): ?>
+                                    <a class="btn btn-primary" href="payments.php?booking_id=<?= (int) $booking['booking_id'] ?>#booking-<?= (int) $booking['booking_id'] ?>">Pay now</a>
+                                <?php elseif ($status === 'approved'): ?>
+                                    <a class="btn btn-outline" href="payments.php?booking_id=<?= (int) $booking['booking_id'] ?>">View payment</a>
+                                <?php else: ?>—<?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; ?>

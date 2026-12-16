@@ -69,15 +69,46 @@ try {
 function dashboard_content(): void
 {
     global $summary, $loadError;
+    $maxBookingCount = 1;
+    foreach ($summary['bookings'] ?? [] as $row) {
+        $maxBookingCount = max($maxBookingCount, (int) $row['total']);
+    }
+    $maxPaymentCount = 1;
+    foreach ($summary['payments'] ?? [] as $row) {
+        $maxPaymentCount = max($maxPaymentCount, (int) $row['total']);
+    }
     ?>
+    <style>
+        .report-charts{grid-template-columns:repeat(2,minmax(0,1fr))}
+        .report-chart{display:grid;gap:14px;padding:20px}
+        .report-chart-row{display:grid;grid-template-columns:minmax(72px,105px) minmax(50px,1fr) 38px;align-items:center;gap:12px}
+        .report-chart-label{overflow:hidden;color:#526477;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+        .report-chart-track{height:11px;overflow:hidden;border-radius:999px;background:#edf2f5}
+        .report-chart-fill{height:100%;min-width:3px;border-radius:inherit;background:#0f766e}
+        .report-chart-value{color:#172b3a;font-size:13px;font-weight:700;text-align:right}
+        @media(max-width:700px){.report-charts{grid-template-columns:1fr}}
+    </style>
     <?php if ($loadError !== ''): ?><div class="badge badge-danger" role="alert"><?= htmlspecialchars($loadError) ?></div><?php endif; ?>
     <section class="stats-grid">
         <article class="stat-card"><div class="stat-card-head"><span>Total vendors</span><div class="stat-icon-box"><i data-lucide="users"></i></div></div><h2><?= (int) ($summary['vendors'] ?? 0) ?></h2></article>
         <article class="stat-card"><div class="stat-card-head"><span>Total stalls</span><div class="stat-icon-box"><i data-lucide="store"></i></div></div><h2><?= (int) ($summary['stalls'] ?? 0) ?></h2></article>
     </section>
-    <section class="dashboard-grid">
+    <section class="dashboard-grid report-charts">
         <article class="data-card">
             <div class="panel-header"><h3>Bookings by status</h3><a href="reports.php?export=bookings">Export CSV</a></div>
+            <figure class="report-chart" aria-label="Bar chart showing booking counts by status">
+                <?php if (empty($summary['bookings'])): ?><p>No booking records to chart.</p>
+                <?php else: foreach ($summary['bookings'] as $row): ?>
+                    <?php $count = (int) $row['total']; $width = (int) round($count / $maxBookingCount * 100); ?>
+                    <div class="report-chart-row">
+                        <span class="report-chart-label"><?= htmlspecialchars(ucfirst($row['status'])) ?></span>
+                        <div class="report-chart-track" role="progressbar" aria-label="<?= htmlspecialchars(ucfirst($row['status'])) ?> bookings" aria-valuemin="0" aria-valuemax="<?= $maxBookingCount ?>" aria-valuenow="<?= $count ?>">
+                            <div class="report-chart-fill" style="width:<?= $width ?>%"></div>
+                        </div>
+                        <span class="report-chart-value"><?= $count ?></span>
+                    </div>
+                <?php endforeach; endif; ?>
+            </figure>
             <div class="table-wrap"><table><thead><tr><th>Status</th><th>Count</th></tr></thead><tbody>
             <?php if (empty($summary['bookings'])): ?><tr><td colspan="2">No booking records.</td></tr>
             <?php else: foreach ($summary['bookings'] as $row): ?><tr><td><?= htmlspecialchars(ucfirst($row['status'])) ?></td><td><?= (int) $row['total'] ?></td></tr><?php endforeach; endif; ?>
@@ -85,6 +116,19 @@ function dashboard_content(): void
         </article>
         <article class="data-card">
             <div class="panel-header"><h3>Payments by status</h3><a href="reports.php?export=payments">Export CSV</a></div>
+            <figure class="report-chart" aria-label="Bar chart showing payment counts by status">
+                <?php if (empty($summary['payments'])): ?><p>No payment records to chart.</p>
+                <?php else: foreach ($summary['payments'] as $row): ?>
+                    <?php $count = (int) $row['total']; $width = (int) round($count / $maxPaymentCount * 100); ?>
+                    <div class="report-chart-row">
+                        <span class="report-chart-label"><?= htmlspecialchars(ucfirst($row['status'])) ?></span>
+                        <div class="report-chart-track" role="progressbar" aria-label="<?= htmlspecialchars(ucfirst($row['status'])) ?> payments" aria-valuemin="0" aria-valuemax="<?= $maxPaymentCount ?>" aria-valuenow="<?= $count ?>">
+                            <div class="report-chart-fill" style="width:<?= $width ?>%"></div>
+                        </div>
+                        <span class="report-chart-value"><?= $count ?></span>
+                    </div>
+                <?php endforeach; endif; ?>
+            </figure>
             <div class="table-wrap"><table><thead><tr><th>Status</th><th>Count</th><th>Amount</th></tr></thead><tbody>
             <?php if (empty($summary['payments'])): ?><tr><td colspan="3">No payment records.</td></tr>
             <?php else: foreach ($summary['payments'] as $row): ?><tr><td><?= htmlspecialchars(ucfirst($row['status'])) ?></td><td><?= (int) $row['total'] ?></td><td>₱<?= number_format((float) $row['amount'], 2) ?></td></tr><?php endforeach; endif; ?>

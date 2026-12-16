@@ -1,6 +1,5 @@
 ﻿-- =====================================================
 -- Vendor Stall Booking & Management System
--- Requires MySQL 8.0.16+ (CHECK constraints are enforced)
 -- =====================================================
 
 DROP DATABASE IF EXISTS vendor_stall_db;

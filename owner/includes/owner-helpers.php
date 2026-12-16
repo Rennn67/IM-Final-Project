@@ -10,7 +10,6 @@ function owner_store_stall_image(array $upload): string
             default => 'The stall image could not be uploaded. Please try again.',
         });
     }
-
     $temporaryPath = $upload['tmp_name'] ?? null;
     $fileSize = $upload['size'] ?? null;
     if (!is_string($temporaryPath) || !is_uploaded_file($temporaryPath)
@@ -306,70 +305,4 @@ function owner_notification_data(PDO $pdo, int $ownerId, int $pendingLimit = 5):
         'pending_payments' => $pendingPaymentsStmt->fetchAll(),
         'recent_events' => $eventsStmt->fetchAll(),
     ];
-}
-
-function owner_send_payment_receipt(PDO $pdo, int $ownerId, int $paymentId): void
-{
-    $stmt = $pdo->prepare(
-        "SELECT p.payment_id, p.booking_id, p.amount, p.payment_method, p.payment_type,
-                p.reference_no, p.paid_at, p.created_at, s.stall_code,
-                v.business_name, u.email
-           FROM payments p
-           JOIN bookings b ON b.booking_id = p.booking_id
-           JOIN stalls s ON s.stall_id = b.stall_id
-           JOIN vendors v ON v.vendor_id = b.vendor_id
-           JOIN users u ON u.user_id = v.user_id
-          WHERE p.payment_id = ? AND s.owner_id = ? AND p.status = 'paid'
-          LIMIT 1"
-    );
-    $stmt->execute([$paymentId, $ownerId]);
-    $payment = $stmt->fetch();
-    if (!$payment) {
-        throw new RuntimeException('A paid payment for your stalls could not be found.');
-    }
-
-    $recipient = filter_var($payment['email'], FILTER_VALIDATE_EMAIL);
-    if ($recipient === false) {
-        throw new RuntimeException('The vendor does not have a valid email address on file.');
-    }
-    $sender = getenv('STALLHUB_MAIL_FROM');
-    if (!is_string($sender) || trim($sender) === '') {
-        $sender = ini_get('sendmail_from');
-    }
-    $sender = filter_var($sender, FILTER_VALIDATE_EMAIL);
-    if ($sender === false || !function_exists('mail')) {
-        throw new RuntimeException('Receipt email is not configured. Set STALLHUB_MAIL_FROM and configure PHP mail transport.');
-    }
-
-    $receiptNumber = 'SH-RCPT-' . str_pad((string) $payment['payment_id'], 6, '0', STR_PAD_LEFT);
-    $bookingReference = 'BK-' . str_pad((string) $payment['booking_id'], 4, '0', STR_PAD_LEFT);
-    $paidAt = $payment['paid_at'] ?: $payment['created_at'];
-    $escape = static fn(string $value): string => htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $body = implode("\n", [
-        '<!doctype html>',
-        '<html lang="en"><head><meta charset="utf-8"><title>StallHub Receipt</title></head>',
-        '<body style="font-family:Arial,sans-serif;color:#1f2937;line-height:1.5">',
-        '<h1>StallHub payment receipt</h1>',
-        '<p><strong>Receipt:</strong> ' . $escape($receiptNumber) . '</p>',
-        '<p><strong>Booking:</strong> ' . $escape($bookingReference) . '</p>',
-        '<p><strong>Vendor:</strong> ' . $escape($payment['business_name']) . '</p>',
-        '<p><strong>Stall:</strong> ' . $escape($payment['stall_code']) . '</p>',
-        '<p><strong>Amount paid:</strong> ₱' . number_format((float) $payment['amount'], 2) . '</p>',
-        '<p><strong>Payment type:</strong> ' . $escape(ucfirst($payment['payment_type'])) . '</p>',
-        '<p><strong>Method:</strong> ' . $escape(ucfirst($payment['payment_method'])) . '</p>',
-        '<p><strong>Reference:</strong> ' . $escape($payment['reference_no'] ?? 'Not provided') . '</p>',
-        '<p><strong>Paid at:</strong> ' . $escape($paidAt) . '</p>',
-        '</body></html>',
-    ]);
-    $subject = 'StallHub receipt ' . $receiptNumber . ' for ' . $bookingReference;
-    $headers = implode("\r\n", [
-        'MIME-Version: 1.0',
-        'Content-Type: text/html; charset=UTF-8',
-        'From: StallHub <' . $sender . '>',
-    ]);
-
-    if (!mail($recipient, $subject, $body, $headers)) {
-        error_log('Owner payment receipt mail transport rejected payment ID ' . (int) $payment['payment_id']);
-        throw new RuntimeException('The receipt could not be handed to the configured mail transport.');
-    }
 }

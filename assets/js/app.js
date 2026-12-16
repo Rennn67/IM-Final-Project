@@ -1,6 +1,26 @@
 window.addEventListener("DOMContentLoaded", function () {
     if (window.lucide) lucide.createIcons();
 
+    document.addEventListener("submit", function (event) {
+        var form = event.target;
+        if (
+            !form ||
+            form.tagName !== "FORM" ||
+            form.method.toLowerCase() !== "post" ||
+            !form.closest(".app-shell")
+        ) return;
+
+        var submitter = event.submitter || document.activeElement;
+        var action = submitter && submitter.form === form
+            ? (submitter.textContent || submitter.value || "").replace(/\s+/g, " ").trim()
+            : "";
+        var message = action
+            ? 'Are you sure you want to continue with "' + action + '"?'
+            : "Are you sure you want to submit this form?";
+
+        if (!window.confirm(message)) event.preventDefault();
+    }, true);
+
     document.querySelectorAll(".password-toggle").forEach(function (button) {
         button.addEventListener("click", function () {
             var input = this.parentElement.querySelector("input");

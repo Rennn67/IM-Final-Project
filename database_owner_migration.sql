@@ -1,7 +1,5 @@
--- Run this once on an existing vendor_stall_db database.
 USE vendor_stall_db;
 
--- Convert existing staff accounts to owner accounts.
 UPDATE users SET role = 'owner' WHERE role = 'staff';
 
 ALTER TABLE users

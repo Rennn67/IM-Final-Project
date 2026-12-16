@@ -96,12 +96,31 @@ try {
     $types = db()->query('SELECT type_id, type_name, daily_rate FROM stall_types ORDER BY type_name')->fetchAll();
     $owners = db()->query('SELECT owner_id, owner_name FROM stall_owners ORDER BY owner_name')->fetchAll();
     $stalls = db()->query(
-        'SELECT s.stall_id, s.type_id, s.owner_id, s.stall_code, s.location, s.size, s.status,
+        "SELECT s.stall_id, s.type_id, s.owner_id, s.stall_code, s.location, s.size, s.status,
+                CASE
+                    WHEN s.status <> 'active' THEN s.status
+                    WHEN EXISTS (
+                        SELECT 1
+                          FROM bookings b
+                         WHERE b.stall_id = s.stall_id
+                           AND b.status = 'approved'
+                           AND b.start_date <= CURDATE()
+                           AND b.end_date >= CURDATE()
+                    ) THEN 'occupied'
+                    WHEN EXISTS (
+                        SELECT 1
+                          FROM bookings b
+                         WHERE b.stall_id = s.stall_id
+                           AND b.status = 'approved'
+                           AND b.start_date > CURDATE()
+                    ) THEN 'reserved'
+                    ELSE 'active'
+                END AS availability_status,
                 t.type_name, t.daily_rate, o.owner_name
            FROM stalls s
            JOIN stall_types t ON t.type_id = s.type_id
            LEFT JOIN stall_owners o ON o.owner_id = s.owner_id
-          ORDER BY s.stall_code'
+          ORDER BY s.stall_code"
     )->fetchAll();
 } catch (PDOException $e) {
     error_log('Admin stalls load error: ' . $e->getMessage());
@@ -136,13 +155,22 @@ function dashboard_content(): void
         <div class="table-wrap"><table><thead><tr><th>Code</th><th>Location</th><th>Size</th><th>Type</th><th>Owner</th><th>Status</th><th>Save</th></tr></thead><tbody>
         <?php if (!$stalls): ?><tr><td colspan="7">No stalls found.</td></tr>
         <?php else: foreach ($stalls as $stall): ?>
+            <?php
+            $availabilityStatus = $stall['availability_status'];
+            $availabilityClass = match ($availabilityStatus) {
+                'occupied' => 'badge-info',
+                'reserved', 'maintenance' => 'badge-warning',
+                'inactive' => 'badge-danger',
+                default => 'badge-success',
+            };
+            ?>
             <tr>
                 <td><strong><?= htmlspecialchars($stall['stall_code']) ?></strong></td>
                 <td><?= htmlspecialchars($stall['location'] ?? '—') ?></td>
                 <td><?= htmlspecialchars($stall['size'] ?? '—') ?></td>
                 <td><?= htmlspecialchars($stall['type_name']) ?> · ₱<?= number_format((float) $stall['daily_rate'], 2) ?>/day</td>
                 <td><?= htmlspecialchars($stall['owner_name'] ?? 'Unassigned') ?></td>
-                <td><?= htmlspecialchars(ucfirst($stall['status'])) ?></td>
+                <td><span class="badge <?= $availabilityClass ?>"><?= htmlspecialchars(ucfirst($availabilityStatus)) ?></span></td>
                 <td>
                     <details>
                         <summary>Edit</summary>

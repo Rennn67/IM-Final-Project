@@ -29,22 +29,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!csrf_valid($csrf)) {
         $error = 'Your session expired. Please try again.';
-    } elseif (!$paymentId || $paymentId < 1 || (!isset($transitions[$action]) && $action !== 'send_receipt')) {
+    } elseif (!$paymentId || $paymentId < 1 || !isset($transitions[$action])) {
         $error = 'Select a valid payment action.';
     } elseif ($ownerId < 1) {
         $error = 'Complete your owner profile before managing payments.';
-    } elseif ($action === 'send_receipt') {
-        try {
-            owner_send_payment_receipt($pdo, $ownerId, $paymentId);
-            $_SESSION['owner_payment_notice'] = 'The receipt email was handed to the configured mail transport.';
-            header('Location: payments.php?' . http_build_query(['status' => $status, 'q' => $search]));
-            exit;
-        } catch (RuntimeException $e) {
-            $error = $e->getMessage();
-        } catch (PDOException $e) {
-            error_log('Owner payment receipt lookup error: ' . $e->getMessage());
-            $error = 'The receipt could not be sent. Please try again.';
-        }
     } else {
         [$fromStatus, $toStatus] = $transitions[$action];
         try {
@@ -193,6 +181,9 @@ function dashboard_content(): void
                 <td><?= htmlspecialchars(date('M j, Y', strtotime($payment['created_at']))) ?></td>
                 <td>
                     <button class="btn btn-outline" type="button" onclick="document.getElementById('payment-view-<?= (int) $payment['payment_id'] ?>').showModal()">View</button>
+                    <?php if ($payment['status'] === 'paid'): ?>
+                        <a class="btn btn-outline" href="payment-receipt.php?payment_id=<?= (int) $payment['payment_id'] ?>" target="_blank" rel="noopener">Receipt</a>
+                    <?php endif; ?>
                     <dialog id="payment-view-<?= (int) $payment['payment_id'] ?>" aria-labelledby="payment-view-title-<?= (int) $payment['payment_id'] ?>" style="max-width:620px;width:calc(100% - 32px);border:0;border-radius:12px;padding:24px">
                         <div class="panel-header"><h3 id="payment-view-title-<?= (int) $payment['payment_id'] ?>">Payment PAY-<?= str_pad((string) $payment['payment_id'], 4, '0', STR_PAD_LEFT) ?></h3></div>
                         <div class="activity-list">
@@ -215,7 +206,6 @@ function dashboard_content(): void
                                 <button class="btn btn-outline" name="action" value="reject" type="submit">Reject</button>
                             <?php else: ?>
                                 <button class="btn btn-outline" name="action" value="refund" type="submit">Refund</button>
-                                <button class="btn btn-primary" name="action" value="send_receipt" type="submit">Send receipt</button>
                             <?php endif; ?>
                         </form>
                     <?php else: ?>—<?php endif; ?>
